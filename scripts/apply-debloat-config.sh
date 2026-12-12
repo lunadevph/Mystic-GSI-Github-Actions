@@ -9,6 +9,7 @@ MYSTIC_DIR="${MYSTIC_DIR:-$(pwd)/mysticgsi}"
 PYTHON="${PYTHON:-${MYSTIC_DIR}/.venv/bin/python}"
 DEBLOAT_APPS="${DEBLOAT_APPS:-}"
 DEBLOAT_PARTITION="${DEBLOAT_PARTITION:-system}"
+DEBLOAT_FOLDERS="${DEBLOAT_FOLDERS:-app,priv-app}"
 ROM_TYPE="${TYPE:-auto}"
 DEBLOAT="${DEBLOAT:-true}"
 NO_DEBLOAT="${NO_DEBLOAT:-false}"
@@ -27,28 +28,37 @@ if [ "${DEBLOAT}" = "false" ] || [ "${NO_DEBLOAT}" = "true" ]; then
   exit 0
 fi
 
-case "${DEBLOAT_PARTITION}" in
-  system | product | system_ext) ;;
-  *) die "invalid DEBLOAT_PARTITION '${DEBLOAT_PARTITION}' (system, product, system_ext)" ;;
-esac
+partitions="$(printf '%s' "${DEBLOAT_PARTITION}" | tr ',' '\n' \
+  | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' | paste -sd, - || true)"
+[ -n "${partitions}" ] || die "DEBLOAT_PARTITION must list at least one partition"
+
+for partition in ${partitions//,/ }; do
+  case "${partition}" in
+    system | product | system_ext) ;;
+    *) die "invalid DEBLOAT_PARTITION '${partition}' (allowed: system, product, system_ext)" ;;
+  esac
+done
 
 [ -x "${PYTHON}" ] || die "${PYTHON} is not executable; run setup-mysticgsi.sh first"
 [ -d "${MYSTIC_DIR}/patches" ] || die "${MYSTIC_DIR}/patches not found"
 
 rom_type="${ROM_TYPE%%:*}"
 echo "::group::Inject custom debloat list"
-echo "Partition : ${DEBLOAT_PARTITION}"
+echo "Partitions: ${partitions}"
+echo "Folders   : ${DEBLOAT_FOLDERS}"
 echo "Apps      : ${DEBLOAT_APPS}"
 echo "ROM type  : ${rom_type}"
 
-"${PYTHON}" - "${MYSTIC_DIR}/patches" "${DEBLOAT_APPS}" "${DEBLOAT_PARTITION}" "${rom_type}" <<'PY'
+"${PYTHON}" - "${MYSTIC_DIR}/patches" "${DEBLOAT_APPS}" "${partitions}" "${DEBLOAT_FOLDERS}" "${rom_type}" <<'PY'
 import json
 import os
 import sys
 
-patch_root, apps_arg, partition, requested = sys.argv[1:]
+patch_root, apps_arg, partitions_arg, folders_arg, requested = sys.argv[1:]
 patterns = [item.strip() for item in apps_arg.split(",") if item.strip()]
-if not patterns:
+partitions = [item.strip() for item in partitions_arg.split(",") if item.strip()]
+folders = [item.strip() for item in folders_arg.split(",") if item.strip()]
+if not patterns or not partitions or not folders:
     raise SystemExit(0)
 
 sdks = sorted(
@@ -78,12 +88,13 @@ for sdk in sdks:
                 config = json.load(handle)
 
         debloat = config.setdefault("debloat", {})
-        target = debloat.setdefault(partition, {})
-        for folder in ("app", "priv-app"):
-            entries = target.setdefault(folder, [])
-            for pattern in patterns:
-                if pattern not in entries:
-                    entries.append(pattern)
+        for partition in partitions:
+            target = debloat.setdefault(partition, {})
+            for folder in folders:
+                entries = target.setdefault(folder, [])
+                for pattern in patterns:
+                    if pattern not in entries:
+                        entries.append(pattern)
 
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(config, handle, indent=4, ensure_ascii=False)

@@ -73,14 +73,15 @@ on:
         default: ""
         type: string
       debloat_partition:
-        description: Partition for the extra debloat list
-        required: true
-        type: choice
+        description: Comma-separated partitions for the extra debloat list (e.g. product,system_ext)
+        required: false
         default: system
-        options:
-          - system
-          - product
-          - system_ext
+        type: string
+      debloat_folders:
+        description: Folder keys in the patch config (comma-separated, e.g. app,priv-app,data-app)
+        required: false
+        default: app,priv-app
+        type: string
       no_merge:
         description: Keep separate partitions instead of merging into system
         required: true
@@ -142,6 +143,7 @@ jobs:
       NO_DEBLOAT: ${{ !inputs.debloat }}
       DEBLOAT_APPS: ${{ inputs.debloat_apps }}
       DEBLOAT_PARTITION: ${{ inputs.debloat_partition }}
+      DEBLOAT_FOLDERS: ${{ inputs.debloat_folders }}
       NO_MERGE: ${{ inputs.no_merge }}
       ADD_TAG: ${{ inputs.add_tag }}
       ARTIFACT_DIR: ${{ github.workspace }}/artifacts

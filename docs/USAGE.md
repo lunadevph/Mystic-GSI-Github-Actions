@@ -31,6 +31,7 @@ This repository drives [MysticGSI](https://github.com/MysticGSI/mysticgsi) from 
 | `compress=true` | `--compress` | Optional ZIP; default is `false`, so only raw `.img` files are produced. |
 | `debloat=false` | `--no-debloat` | Keeps apps the patch set would remove. |
 | `debloat_apps` | patch `config.json` | Extra app names/patterns to remove (comma-separated). |
+| `debloat_partition` / `debloat_folders` | patch `config.json` | Comma-separated targets, e.g. `product,system_ext` and `app,priv-app,data-app`. |
 | `no_merge=true` | `--no-merge` | Separate partition images instead of merging into `system`. |
 | `add_tag` | `--add` | Appended to the display name. |
 | `MYSTIC_AVB_KEY` | `--avb-key` | PEM or base64 in a repository secret. |
@@ -99,7 +100,21 @@ debloat_apps: Facebook,Messenger,Bixby*,GalaxyApps_OPEN
 debloat_partition: system
 ```
 
-The wrapper merges them into the `app` and `priv-app` debloat arrays of `patches/<sdk>/generic/` and `patches/<sdk>/custom/` for every SDK in the checkout, preserving existing config keys. Set `debloat: false` to disable debloat entirely (`--no-debloat`).
+The wrapper merges them into the requested folder arrays of `patches/<sdk>/generic/` and `patches/<sdk>/custom/` for every SDK in the checkout, preserving existing config keys. Both `debloat_partition` and `debloat_folders` accept multiple comma-separated values. Set `debloat: false` to disable debloat entirely (`--no-debloat`).
+
+### HyperOS bloat example
+
+MysticGSI already ships a HyperOS debloat list in `patches/<sdk>/hyperos/config.json` (apps like `Joyose`, `MiuiBugReport`, `MIShare`, `MIUIBarrage`, `MiBrowserGlobal`, `CleanMaster`, `MiShop`, `MIUIVideo`). To add more on partitions that hold the stock bloat:
+
+```yaml
+type: hyperos
+debloat: true
+debloat_partition: product,system_ext
+debloat_folders: app,priv-app,data-app
+debloat_apps: Joyose,MiuiBugReport,MIShare,MIUIBarrage,MiBrowserGlobal,CleanMaster,MiShop*,MIUIVideo*,MIUIYellowPageGlobal,MiGameCenterSDKService,MiuiDaemon
+```
+
+`data-app` is where Xiaomi puts a large share of its preinstalled apps, and `system_ext` carries carrier/Qualcomm add-ons — that is why both are included. Patterns are shell-style names/paths relative to the folder, and `*` wildcards work (MysticGSI removes matching paths).
 
 ### EROFS output
 

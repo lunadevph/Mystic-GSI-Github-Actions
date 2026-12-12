@@ -70,16 +70,19 @@ jobs:
           printf '{}\n' > "$work/mysticgsi/patches/34/generic/config.json"
 
           MYSTIC_DIR="$work/mysticgsi" PYTHON=python3 DEBLOAT_APPS='Facebook,Bixby*' \
-            DEBLOAT_PARTITION=system TYPE=generic bash scripts/apply-debloat-config.sh
+            DEBLOAT_PARTITION='system, product' DEBLOAT_FOLDERS='app,priv-app,data-app' \
+            TYPE=generic bash scripts/apply-debloat-config.sh
 
           python3 - <<PY
           import json
           for sdk in ("33", "34"):
               path = "$work/mysticgsi/patches/{}/generic/config.json".format(sdk)
               cfg = json.load(open(path))
-              assert "Facebook" in cfg["debloat"]["system"]["app"], path
-              assert "Bixby*" in cfg["debloat"]["system"]["priv-app"], path
+              for partition in ("system", "product"):
+                  assert "Facebook" in cfg["debloat"][partition]["app"], path
+                  assert "Bixby*" in cfg["debloat"][partition]["priv-app"], path
+                  assert "Facebook" in cfg["debloat"][partition]["data-app"], path
               if sdk == "33":
                   assert cfg["no_device_overlays"] is True, path
-          print("debloat config merge OK")
+          print("multi-partition debloat config merge OK")
           PY

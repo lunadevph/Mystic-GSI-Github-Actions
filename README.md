@@ -61,7 +61,8 @@ Example inputs:
 | `compress` | `false` | `--compress` (optional ZIP; off by default) |
 | `debloat` | `true` | debloat enabled; `false` passes `--no-debloat` |
 | `debloat_apps` | empty | comma-separated app names/patterns to remove via a custom patch config |
-| `debloat_partition` | `system` | partition for `debloat_apps` (`system`, `product`, `system_ext`) |
+| `debloat_partition` | `system` | comma-separated partitions for `debloat_apps` (`system`, `product`, `system_ext`) |
+| `debloat_folders` | `app,priv-app` | config folder keys to target (e.g. `app,priv-app,data-app`) |
 | `no_merge` | `false` | `--no-merge` (separate system/product images) |
 | `add_tag` | empty | `--add` |
 | `mystic_ref` | `main` | upstream branch, tag, or full commit SHA |
@@ -79,7 +80,7 @@ Example inputs:
 debloat_apps: Facebook,Messenger,Bixby*,GalaxyApps_OPEN
 ```
 
-The wrapper merges those patterns into the `app` and `priv-app` debloat lists of the patch configs before the build (without overwriting existing patch settings). With `type: auto`/`generic`/`custom` it targets both `generic` and `custom` configs; set an explicit `type` (e.g. `oneui`) if you want the list tied to a specific vendor patch set.
+The wrapper merges those patterns into the chosen folders of the patch configs before the build (without overwriting existing patch settings). `debloat_partition` and `debloat_folders` both accept comma-separated values, so you can target e.g. `product,system_ext` and `app,priv-app,data-app` in one run. With `type: auto`/`generic`/`custom` it targets both `generic` and `custom` configs; set an explicit `type` (e.g. `hyperos`) for a vendor patch set. See [docs/USAGE.md](docs/USAGE.md) for a HyperOS example.
 
 ### EROFS output
 
