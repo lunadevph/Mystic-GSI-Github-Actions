@@ -94,3 +94,20 @@ jobs:
                   assert cfg["no_device_overlays"] is True, path
           print("multi-partition debloat + setup-wizard merge OK")
           PY
+
+      - name: Startup hook smoke test
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          mkdir -p "$work/mysticgsi/patches/all/14/system" "$work/mysticgsi/patches/all/15/system"
+          printf '#!/system/bin/sh\necho hi\n' > "$work/hook.sh"
+
+          MYSTIC_DIR="$work/mysticgsi" STARTUP_HOOK_PATH="$work/hook.sh" \
+            bash scripts/inject-startup-hook.sh
+
+          for sdk in 14 15; do
+            test -x "$work/mysticgsi/patches/all/$sdk/system/bin/mystic-startup.sh"
+            grep -q 'start mystic_startup' \
+              "$work/mysticgsi/patches/all/$sdk/system/etc/init/mystic-startup.rc"
+          done
+          echo "startup hook injection OK"

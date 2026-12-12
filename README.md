@@ -64,6 +64,8 @@ Example inputs:
 | `debloat_partition` | `system` | comma-separated partitions for `debloat_apps` (`system`, `product`, `system_ext`) |
 | `debloat_folders` | `app,priv-app` | config folder keys to target (e.g. `app,priv-app,data-app`) |
 | `disable_setup_wizard` | `false` | remove SetupWizard packages so the GSI boots straight to the launcher |
+| `startup_hook` | `false` | inject a shell script that runs when the device finishes booting |
+| `startup_hook_path` | `hooks/startup.sh` | path to your hook script inside this repository |
 | `no_merge` | `false` | `--no-merge` (separate system/product images) |
 | `add_tag` | empty | `--add` |
 | `mystic_ref` | `main` | upstream branch, tag, or full commit SHA |
@@ -86,6 +88,26 @@ The wrapper merges those patterns into the chosen folders of the patch configs b
 ### EROFS output
 
 Set `format: erofs` for an EROFS image with lz4 compression. For finer control use `lz4` (fast), `lz4hc` (smaller) or `lzma` (smallest, needs `CONFIG_EROFS_FS_ZIP_LZMA` on the device). `ext4` remains the default. The target kernel and `fstab` must support EROFS.
+
+### Startup hook
+
+Set `startup_hook: true` to run a shell script on every boot once `sys.boot_completed=1`.
+
+Edit [`hooks/startup.sh`](hooks/startup.sh) (or point `startup_hook_path` at another script in this repo), then run the workflow. The wrapper copies it into every MysticGSI patch SDK as `/system/bin/mystic-startup.sh` (mode `0755`) and adds `/system/etc/init/mystic-startup.rc`:
+
+```
+service mystic_startup /system/bin/sh /system/bin/mystic-startup.sh
+    class late_start
+    user root
+    group root shell
+    oneshot
+    disabled
+
+on property:sys.boot_completed=1
+    start mystic_startup
+```
+
+Keep the script small and self-contained: it runs as root, and a broken or blocking script can delay or break boot. MysticGSI still builds the image; the hook is only staged into its patch tree.
 
 ## Outputs
 

@@ -87,6 +87,16 @@ on:
         required: true
         type: boolean
         default: false
+      startup_hook:
+        description: Inject a shell script that runs at boot (boot_completed)
+        required: true
+        type: boolean
+        default: false
+      startup_hook_path:
+        description: Path to the hook script in this repository
+        required: false
+        default: hooks/startup.sh
+        type: string
       no_merge:
         description: Keep separate partitions instead of merging into system
         required: true
@@ -150,6 +160,8 @@ jobs:
       DEBLOAT_PARTITION: ${{ inputs.debloat_partition }}
       DEBLOAT_FOLDERS: ${{ inputs.debloat_folders }}
       DISABLE_SETUP_WIZARD: ${{ inputs.disable_setup_wizard }}
+      STARTUP_HOOK: ${{ inputs.startup_hook }}
+      STARTUP_HOOK_PATH: ${{ inputs.startup_hook_path }}
       NO_MERGE: ${{ inputs.no_merge }}
       ADD_TAG: ${{ inputs.add_tag }}
       ARTIFACT_DIR: ${{ github.workspace }}/artifacts
@@ -209,6 +221,10 @@ jobs:
           DEBLOAT_PARTITION: system,product,system_ext
           DEBLOAT_FOLDERS: app,priv-app,data-app
         run: bash scripts/apply-debloat-config.sh
+
+      - name: Inject startup hook
+        if: ${{ inputs.startup_hook }}
+        run: bash scripts/inject-startup-hook.sh
 
       - name: Prepare AVB key
         env:
@@ -283,6 +299,7 @@ jobs:
             echo "| Format | \`${FORMAT}\` |"
             echo "| Debloat | \`${DEBLOAT}\` (custom: \`${DEBLOAT_APPS:-none}\`) |"
             echo "| Setup wizard | $([ "${DISABLE_SETUP_WIZARD:-false}" = "true" ] && echo removed || echo kept) |"
+            echo "| Startup hook | $([ "${STARTUP_HOOK:-false}" = "true" ] && echo enabled || echo disabled) |"
             echo "| Compress | \`${COMPRESS}\` |"
             echo "| Upstream commit | \`${{ steps.fetch.outputs.commit }}\` |"
             echo "| Runner | \`${{ inputs.runner }}\` |"

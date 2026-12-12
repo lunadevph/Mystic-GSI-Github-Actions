@@ -33,6 +33,7 @@ This repository drives [MysticGSI](https://github.com/MysticGSI/mysticgsi) from 
 | `debloat_apps` | patch `config.json` | Extra app names/patterns to remove (comma-separated). |
 | `debloat_partition` / `debloat_folders` | patch `config.json` | Comma-separated targets, e.g. `product,system_ext` and `app,priv-app,data-app`. |
 | `disable_setup_wizard=true` | patch `config.json` | Adds `SetupWizard*`/`GoogleSetupWizard*` to system, product and system_ext. |
+| `startup_hook=true` | patch `system/` tree | Copies the hook to `/system/bin/mystic-startup.sh` and adds an init rc. |
 | `no_merge=true` | `--no-merge` | Separate partition images instead of merging into `system`. |
 | `add_tag` | `--add` | Appended to the display name. |
 | `MYSTIC_AVB_KEY` | `--avb-key` | PEM or base64 in a repository secret. |
@@ -120,6 +121,15 @@ debloat_apps: Joyose,MiuiBugReport,MIShare,MIUIBarrage,MiBrowserGlobal,CleanMast
 ### Disable setup wizard
 
 Set `disable_setup_wizard: true` to remove `SetupWizard*`, `GoogleSetupWizard*`, and any name containing `SetupWizard` from `system`, `product`, and `system_ext` (`app`, `priv-app`, `data-app`). This is opt-in and only applies while `debloat: true`; it boots straight to the launcher instead of the first-run wizard. Some ROMs need the wizard for initial provisioning, so disable it only when you know your target device does not.
+
+### Startup shell hook
+
+```yaml
+startup_hook: true
+startup_hook_path: hooks/startup.sh
+```
+
+`scripts/inject-startup-hook.sh` copies the chosen file into each `patches/all/<sdk>/system/bin/mystic-startup.sh` (mode 0755) and writes `system/etc/init/mystic-startup.rc` with a `late_start` service triggered by `sys.boot_completed=1`. The script runs as root via `/system/bin/sh`, so keep it short and non-blocking. To trigger earlier, change the property line in the generated rc, but note that `/data` may not be mounted yet at `post-fs-data`.
 
 ### EROFS output
 
