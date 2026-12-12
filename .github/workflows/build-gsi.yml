@@ -53,6 +53,7 @@ on:
         default: ext4
         options:
           - ext4
+          - erofs
           - lz4
           - lz4hc
           - lzma
@@ -61,11 +62,25 @@ on:
         required: true
         type: boolean
         default: false
-      no_debloat:
-        description: Keep the apps MysticGSI would otherwise remove
+      debloat:
+        description: Remove bloatware using MysticGSI's patch set (and/or your custom list)
         required: true
         type: boolean
-        default: false
+        default: true
+      debloat_apps:
+        description: Extra app names/patterns to remove, comma-separated (e.g. Facebook,Bixby*)
+        required: false
+        default: ""
+        type: string
+      debloat_partition:
+        description: Partition for the extra debloat list
+        required: true
+        type: choice
+        default: system
+        options:
+          - system
+          - product
+          - system_ext
       no_merge:
         description: Keep separate partitions instead of merging into system
         required: true
@@ -123,7 +138,10 @@ jobs:
       TYPE: "${{ inputs.type_override != '' && format('{0}:{1}', inputs.type, inputs.type_override) || inputs.type }}"
       FORMAT: ${{ inputs.format }}
       COMPRESS: ${{ inputs.compress }}
-      NO_DEBLOAT: ${{ inputs.no_debloat }}
+      DEBLOAT: ${{ inputs.debloat }}
+      NO_DEBLOAT: ${{ !inputs.debloat }}
+      DEBLOAT_APPS: ${{ inputs.debloat_apps }}
+      DEBLOAT_PARTITION: ${{ inputs.debloat_partition }}
       NO_MERGE: ${{ inputs.no_merge }}
       ADD_TAG: ${{ inputs.add_tag }}
       ARTIFACT_DIR: ${{ github.workspace }}/artifacts
@@ -172,6 +190,9 @@ jobs:
 
       - name: Set up MysticGSI
         run: bash scripts/setup-mysticgsi.sh
+
+      - name: Inject custom debloat list
+        run: bash scripts/apply-debloat-config.sh
 
       - name: Prepare AVB key
         env:
@@ -244,6 +265,7 @@ jobs:
             echo "| Build name | \`${BUILD_NAME}\` |"
             echo "| ROM type | \`${TYPE}\` |"
             echo "| Format | \`${FORMAT}\` |"
+            echo "| Debloat | \`${DEBLOAT}\` (custom: \`${DEBLOAT_APPS:-none}\`) |"
             echo "| Compress | \`${COMPRESS}\` |"
             echo "| Upstream commit | \`${{ steps.fetch.outputs.commit }}\` |"
             echo "| Runner | \`${{ inputs.runner }}\` |"
@@ -300,6 +322,7 @@ jobs:
             - Build name: `${{ inputs.name }}`
             - ROM type: `${{ inputs.type }}`
             - Format: `${{ inputs.format }}`
+            - Debloat: `${{ inputs.debloat }}` (extra list: `${{ inputs.debloat_apps }}`)
             - Compress: `${{ inputs.compress }}`
             - Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 

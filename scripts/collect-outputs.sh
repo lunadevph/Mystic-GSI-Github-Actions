@@ -9,7 +9,9 @@ FIRMWARE="${FIRMWARE:-}"
 TYPE="${TYPE:-auto}"
 FORMAT="${FORMAT:-ext4}"
 COMPRESS="${COMPRESS:-true}"
-NO_DEBLOAT="${NO_DEBLOAT:-false}"
+NO_DEBLOAT="${NO_DEBLOAT:-}"
+DEBLOAT="${DEBLOAT:-true}"
+DEBLOAT_APPS="${DEBLOAT_APPS:-}"
 NO_MERGE="${NO_MERGE:-false}"
 ADD_TAG="${ADD_TAG:-}"
 
@@ -61,6 +63,12 @@ else
     -printf '%s %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
 fi
 
+if [ -n "${NO_DEBLOAT}" ]; then
+  if [ "${NO_DEBLOAT}" = "true" ]; then debloat_status="disabled"; else debloat_status="enabled"; fi
+else
+  if [ "${DEBLOAT}" = "true" ]; then debloat_status="enabled"; else debloat_status="disabled"; fi
+fi
+
 upstream_commit="$(git -C "${MYSTIC_DIR}" rev-parse HEAD 2>/dev/null || echo unknown)"
 
 {
@@ -73,7 +81,8 @@ upstream_commit="$(git -C "${MYSTIC_DIR}" rev-parse HEAD 2>/dev/null || echo unk
   echo "rom type:        ${TYPE}"
   echo "format:          ${FORMAT}"
   echo "compress:        ${COMPRESS}"
-  echo "no debloat:      ${NO_DEBLOAT}"
+  echo "debloat:         ${debloat_status}"
+  echo "custom debloat:  ${DEBLOAT_APPS:-<none>}"
   echo "no merge:        ${NO_MERGE}"
   echo "add tag:         ${ADD_TAG:-<none>}"
   echo "runner:          ${RUNNER_NAME:-local}"

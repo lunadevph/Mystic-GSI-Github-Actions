@@ -8,7 +8,8 @@ FIRMWARE="${FIRMWARE:-}"
 TYPE="${TYPE:-auto}"
 FORMAT="${FORMAT:-ext4}"
 COMPRESS="${COMPRESS:-true}"
-NO_DEBLOAT="${NO_DEBLOAT:-false}"
+NO_DEBLOAT="${NO_DEBLOAT:-}"
+DEBLOAT="${DEBLOAT:-true}"
 NO_MERGE="${NO_MERGE:-false}"
 ADD_TAG="${ADD_TAG:-}"
 AVB_KEY="${AVB_KEY:-}"
@@ -27,13 +28,33 @@ die() {
 [ -f "${MYSTIC_DIR}/cli.py" ] || die "${MYSTIC_DIR}/cli.py missing"
 
 case "${FORMAT}" in
-  ext4 | lz4 | lz4hc | lzma) ;;
-  *) die "invalid format '${FORMAT}' (ext4, lz4, lz4hc, lzma)" ;;
+  ext4 | erofs | lz4 | lz4hc | lzma) ;;
+  *) die "invalid format '${FORMAT}' (ext4, erofs, lz4, lz4hc, lzma)" ;;
 esac
 case "${COMPRESS}" in
   true | false) ;;
   *) die "COMPRESS must be true or false" ;;
 esac
+
+# Positive DEBLOAT input takes precedence; NO_DEBLOAT is the legacy form.
+no_debloat="${NO_DEBLOAT}"
+if [ -z "${no_debloat}" ]; then
+  if [ "${DEBLOAT}" = "false" ]; then
+    no_debloat="true"
+  else
+    no_debloat="false"
+  fi
+fi
+case "${no_debloat}" in
+  true | false) ;;
+  *) die "DEBLOAT/NO_DEBLOAT must be true or false" ;;
+esac
+
+# MysticGSI's --format takes a compressor, not the word "erofs".
+format_arg="${FORMAT}"
+if [ "${FORMAT}" = "erofs" ]; then
+  format_arg="lz4"
+fi
 
 if [[ "${FIRMWARE}" != *://* ]] && [ ! -f "${FIRMWARE}" ]; then
   die "firmware file not found: ${FIRMWARE}"
@@ -48,12 +69,12 @@ fi
 
 args=(build "${BUILD_NAME}" "${FIRMWARE}" --type "${TYPE}")
 if [ "${FORMAT}" != "ext4" ]; then
-  args+=(--format "${FORMAT}")
+  args+=(--format "${format_arg}")
 fi
 if [ "${COMPRESS}" = "true" ]; then
   args+=(--compress)
 fi
-if [ "${NO_DEBLOAT}" = "true" ]; then
+if [ "${no_debloat}" = "true" ]; then
   args+=(--no-debloat)
 fi
 if [ "${NO_MERGE}" = "true" ]; then
@@ -73,9 +94,17 @@ echo "::group::MysticGSI build"
 echo "Build name : ${BUILD_NAME}"
 echo "Firmware   : ${FIRMWARE}"
 echo "Type       : ${TYPE}"
-echo "Format     : ${FORMAT}"
+if [ "${FORMAT}" = "erofs" ]; then
+  echo "Format     : EROFS (${format_arg})"
+else
+  echo "Format     : ${FORMAT}"
+fi
 echo "Compress   : ${COMPRESS}"
-echo "Debloat    : $([ "${NO_DEBLOAT}" = "true" ] && echo "no" || echo "yes")"
+if [ "${no_debloat}" = "true" ]; then
+  echo "Debloat    : disabled"
+else
+  echo "Debloat    : enabled"
+fi
 echo "Merge      : $([ "${NO_MERGE}" = "true" ] && echo "no" || echo "yes")"
 if [ -n "${ADD_TAG}" ]; then
   echo "Tag        : ${ADD_TAG}"

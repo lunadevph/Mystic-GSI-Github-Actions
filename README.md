@@ -57,9 +57,11 @@ Example inputs:
 | `firmware` | — | firmware path or URL |
 | `type` | `auto` | `--type` |
 | `type_override` | empty | `--type <type>:<override>` |
-| `format` | `ext4` | `--format` for `lz4`/`lz4hc`/`lzma`; omitted for ext4 |
+| `format` | `ext4` | `ext4` (no flag), `erofs` → `--format lz4`, or `lz4`/`lz4hc`/`lzma` |
 | `compress` | `false` | `--compress` (optional ZIP; off by default) |
-| `no_debloat` | `false` | `--no-debloat` |
+| `debloat` | `true` | debloat enabled; `false` passes `--no-debloat` |
+| `debloat_apps` | empty | comma-separated app names/patterns to remove via a custom patch config |
+| `debloat_partition` | `system` | partition for `debloat_apps` (`system`, `product`, `system_ext`) |
 | `no_merge` | `false` | `--no-merge` (separate system/product images) |
 | `add_tag` | empty | `--add` |
 | `mystic_ref` | `main` | upstream branch, tag, or full commit SHA |
@@ -68,6 +70,20 @@ Example inputs:
 | `retention_days` | `14` | artifact retention |
 
 `type_override` produces `--type TYPE:OVERRIDE`, which MysticGSI uses to override auto-detection (meaningful with `auto`, `generic`, or `custom`).
+
+### Debloat
+
+`debloat` is **on by default**. MysticGSI removes apps listed in its `patches/<sdk>/<rom>/config.json`; only some ROM types ship such a list, so a generic ROM may show no change. To debloat any firmware, supply `debloat_apps`, for example:
+
+```
+debloat_apps: Facebook,Messenger,Bixby*,GalaxyApps_OPEN
+```
+
+The wrapper merges those patterns into the `app` and `priv-app` debloat lists of the patch configs before the build (without overwriting existing patch settings). With `type: auto`/`generic`/`custom` it targets both `generic` and `custom` configs; set an explicit `type` (e.g. `oneui`) if you want the list tied to a specific vendor patch set.
+
+### EROFS output
+
+Set `format: erofs` for an EROFS image with lz4 compression. For finer control use `lz4` (fast), `lz4hc` (smaller) or `lzma` (smallest, needs `CONFIG_EROFS_FS_ZIP_LZMA` on the device). `ext4` remains the default. The target kernel and `fstab` must support EROFS.
 
 ## Outputs
 

@@ -10,6 +10,7 @@ This repository drives [MysticGSI](https://github.com/MysticGSI/mysticgsi) from 
 | Free disk space | `scripts/free-disk.sh` | Removes unused preinstalled toolchains on GitHub-hosted runners. |
 | Fetch MysticGSI | `scripts/fetch-mysticgsi.sh` | Shallow-fetches `MYSTIC_REF` into `mysticgsi/` and records the commit. |
 | Set up MysticGSI | `scripts/setup-mysticgsi.sh` | Runs upstream `setup_host.py` (apt packages, `.venv`, requirements). |
+| Inject debloat list | `scripts/apply-debloat-config.sh` | Merges `debloat_apps` into upstream patch configs without overwriting them. |
 | Prepare AVB key | inline | Decodes `MYSTIC_AVB_KEY` (PEM or base64) into a temp file when the secret exists. |
 | Build GSI | `scripts/build-gsi.sh` | Maps inputs to `cli.py build` flags and tees the log. |
 | Collect outputs | `scripts/collect-outputs.sh` | Copies `out/`, writes `SHA256SUMS` and `build-info.txt`. |
@@ -25,9 +26,11 @@ This repository drives [MysticGSI](https://github.com/MysticGSI/mysticgsi) from 
 | `type` | `--type` | `auto` detects from properties. |
 | `type_override` | `--type TYPE:OVERRIDE` | Overrides detection for `auto`/`generic`/`custom`. |
 | `format=ext4` | *(no flag)* | Default ext4 image. |
-| `format=lz4/lz4hc/lzma` | `--format` | Builds EROFS instead. |
+| `format=erofs` | `--format lz4` | Friendly alias for EROFS with lz4. |
+| `format=lz4/lz4hc/lzma` | `--format` | EROFS with a specific compressor. |
 | `compress=true` | `--compress` | Optional ZIP; default is `false`, so only raw `.img` files are produced. |
-| `no_debloat=true` | `--no-debloat` | Keeps apps the patch set would remove. |
+| `debloat=false` | `--no-debloat` | Keeps apps the patch set would remove. |
+| `debloat_apps` | patch `config.json` | Extra app names/patterns to remove (comma-separated). |
 | `no_merge=true` | `--no-merge` | Separate partition images instead of merging into `system`. |
 | `add_tag` | `--add` | Appended to the display name. |
 | `MYSTIC_AVB_KEY` | `--avb-key` | PEM or base64 in a repository secret. |
@@ -85,10 +88,27 @@ type: generic
 
 If auto-detection picks the wrong vendor, try `type_override` with the ROM's prop family (for example `lineageOS`).
 
+### Debloat any firmware
+
+MysticGSI's debloat lists live in `patches/<sdk>/<rom>/config.json` and exist only for some ROM types. To debloat a generic/custom ROM (or add to a vendor list), supply your own patterns:
+
+```yaml
+type: generic
+debloat: true
+debloat_apps: Facebook,Messenger,Bixby*,GalaxyApps_OPEN
+debloat_partition: system
+```
+
+The wrapper merges them into the `app` and `priv-app` debloat arrays of `patches/<sdk>/generic/` and `patches/<sdk>/custom/` for every SDK in the checkout, preserving existing config keys. Set `debloat: false` to disable debloat entirely (`--no-debloat`).
+
 ### EROFS output
 
 ```yaml
-format: lz4hc
+format: erofs        # EROFS with lz4
+# or
+format: lz4hc        # EROFS with lz4hc
+# or
+format: lzma         # EROFS with lzma
 ```
 
 The target kernel and `fstab` must support EROFS; `lzma` additionally needs `CONFIG_EROFS_FS_ZIP_LZMA`.
