@@ -73,6 +73,12 @@ jobs:
             DEBLOAT_PARTITION='system, product' DEBLOAT_FOLDERS='app,priv-app,data-app' \
             TYPE=generic bash scripts/apply-debloat-config.sh
 
+          MYSTIC_DIR="$work/mysticgsi" PYTHON=python3 \
+            DEBLOAT_APPS='SetupWizard*,GoogleSetupWizard*' \
+            DEBLOAT_PARTITION='system,product,system_ext' \
+            DEBLOAT_FOLDERS='app,priv-app,data-app' \
+            TYPE=generic bash scripts/apply-debloat-config.sh
+
           python3 - <<PY
           import json
           for sdk in ("33", "34"):
@@ -82,7 +88,9 @@ jobs:
                   assert "Facebook" in cfg["debloat"][partition]["app"], path
                   assert "Bixby*" in cfg["debloat"][partition]["priv-app"], path
                   assert "Facebook" in cfg["debloat"][partition]["data-app"], path
+              for partition in ("system", "product", "system_ext"):
+                  assert "SetupWizard*" in cfg["debloat"][partition]["priv-app"], path
               if sdk == "33":
                   assert cfg["no_device_overlays"] is True, path
-          print("multi-partition debloat config merge OK")
+          print("multi-partition debloat + setup-wizard merge OK")
           PY

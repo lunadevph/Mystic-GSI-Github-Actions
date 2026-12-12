@@ -63,6 +63,7 @@ Example inputs:
 | `debloat_apps` | empty | comma-separated app names/patterns to remove via a custom patch config |
 | `debloat_partition` | `system` | comma-separated partitions for `debloat_apps` (`system`, `product`, `system_ext`) |
 | `debloat_folders` | `app,priv-app` | config folder keys to target (e.g. `app,priv-app,data-app`) |
+| `disable_setup_wizard` | `false` | remove SetupWizard packages so the GSI boots straight to the launcher |
 | `no_merge` | `false` | `--no-merge` (separate system/product images) |
 | `add_tag` | empty | `--add` |
 | `mystic_ref` | `main` | upstream branch, tag, or full commit SHA |

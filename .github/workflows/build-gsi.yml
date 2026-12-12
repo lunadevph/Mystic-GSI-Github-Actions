@@ -82,6 +82,11 @@ on:
         required: false
         default: app,priv-app
         type: string
+      disable_setup_wizard:
+        description: Remove SetupWizard packages (boots straight to launcher; opt-in)
+        required: true
+        type: boolean
+        default: false
       no_merge:
         description: Keep separate partitions instead of merging into system
         required: true
@@ -144,6 +149,7 @@ jobs:
       DEBLOAT_APPS: ${{ inputs.debloat_apps }}
       DEBLOAT_PARTITION: ${{ inputs.debloat_partition }}
       DEBLOAT_FOLDERS: ${{ inputs.debloat_folders }}
+      DISABLE_SETUP_WIZARD: ${{ inputs.disable_setup_wizard }}
       NO_MERGE: ${{ inputs.no_merge }}
       ADD_TAG: ${{ inputs.add_tag }}
       ARTIFACT_DIR: ${{ github.workspace }}/artifacts
@@ -194,6 +200,14 @@ jobs:
         run: bash scripts/setup-mysticgsi.sh
 
       - name: Inject custom debloat list
+        run: bash scripts/apply-debloat-config.sh
+
+      - name: Disable setup wizard
+        if: ${{ inputs.disable_setup_wizard }}
+        env:
+          DEBLOAT_APPS: SetupWizard*,GoogleSetupWizard*,*SetupWizard*
+          DEBLOAT_PARTITION: system,product,system_ext
+          DEBLOAT_FOLDERS: app,priv-app,data-app
         run: bash scripts/apply-debloat-config.sh
 
       - name: Prepare AVB key
@@ -268,6 +282,7 @@ jobs:
             echo "| ROM type | \`${TYPE}\` |"
             echo "| Format | \`${FORMAT}\` |"
             echo "| Debloat | \`${DEBLOAT}\` (custom: \`${DEBLOAT_APPS:-none}\`) |"
+            echo "| Setup wizard | $([ "${DISABLE_SETUP_WIZARD:-false}" = "true" ] && echo removed || echo kept) |"
             echo "| Compress | \`${COMPRESS}\` |"
             echo "| Upstream commit | \`${{ steps.fetch.outputs.commit }}\` |"
             echo "| Runner | \`${{ inputs.runner }}\` |"
@@ -325,6 +340,7 @@ jobs:
             - ROM type: `${{ inputs.type }}`
             - Format: `${{ inputs.format }}`
             - Debloat: `${{ inputs.debloat }}` (extra list: `${{ inputs.debloat_apps }}`)
+            - Setup wizard removed: `${{ inputs.disable_setup_wizard }}`
             - Compress: `${{ inputs.compress }}`
             - Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 

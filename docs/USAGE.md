@@ -32,6 +32,7 @@ This repository drives [MysticGSI](https://github.com/MysticGSI/mysticgsi) from 
 | `debloat=false` | `--no-debloat` | Keeps apps the patch set would remove. |
 | `debloat_apps` | patch `config.json` | Extra app names/patterns to remove (comma-separated). |
 | `debloat_partition` / `debloat_folders` | patch `config.json` | Comma-separated targets, e.g. `product,system_ext` and `app,priv-app,data-app`. |
+| `disable_setup_wizard=true` | patch `config.json` | Adds `SetupWizard*`/`GoogleSetupWizard*` to system, product and system_ext. |
 | `no_merge=true` | `--no-merge` | Separate partition images instead of merging into `system`. |
 | `add_tag` | `--add` | Appended to the display name. |
 | `MYSTIC_AVB_KEY` | `--avb-key` | PEM or base64 in a repository secret. |
@@ -115,6 +116,10 @@ debloat_apps: Joyose,MiuiBugReport,MIShare,MIUIBarrage,MiBrowserGlobal,CleanMast
 ```
 
 `data-app` is where Xiaomi puts a large share of its preinstalled apps, and `system_ext` carries carrier/Qualcomm add-ons — that is why both are included. Patterns are shell-style names/paths relative to the folder, and `*` wildcards work (MysticGSI removes matching paths).
+
+### Disable setup wizard
+
+Set `disable_setup_wizard: true` to remove `SetupWizard*`, `GoogleSetupWizard*`, and any name containing `SetupWizard` from `system`, `product`, and `system_ext` (`app`, `priv-app`, `data-app`). This is opt-in and only applies while `debloat: true`; it boots straight to the launcher instead of the first-run wizard. Some ROMs need the wizard for initial provisioning, so disable it only when you know your target device does not.
 
 ### EROFS output
 
